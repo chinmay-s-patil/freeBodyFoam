@@ -46,14 +46,18 @@ void fallingInletVelocityFvPatchVectorField::readParams
     const dictionary& dict
 )
 {
-    if (dict.found("u0") || dict.found("acceleration"))
+    if (dict.found("initialVelocity") || dict.found("u0") || dict.found("acceleration"))
     {
         // Parameters supplied inline in the patch entry — take them directly.
         // NOTE: Inline parameters operate in prescribed-motion mode, bypassing
-        // dynamic aero-force coupling. To use dynamic solver coupling, omit u0
-        // and acceleration from 0/U and configure them in constant/fallingFrameDict.
+        // dynamic aero-force coupling. To use dynamic solver coupling, omit
+        // initialVelocity/u0 and acceleration from 0/U and configure them in
+        // constant/fallingFrameDict.
         overrideParams_ = true;
-        u0_            = dict.getOrDefault<vector>("u0",           vector::zero);
+        u0_ =
+            dict.found("initialVelocity")
+          ? dict.get<vector>("initialVelocity")
+          : dict.getOrDefault<vector>("u0", vector::zero);
         acceleration_  = dict.getOrDefault<vector>("acceleration", vector::zero);
 
         Info<< "  [fallingInletVelocity] Patch '" << this->patch().name()
@@ -90,7 +94,10 @@ void fallingInletVelocityFvPatchVectorField::readParams
             )
         );
 
-        u0_ = frameDict.getOrDefault<vector>("u0", vector::zero);
+        u0_ =
+            frameDict.found("initialVelocity")
+          ? frameDict.get<vector>("initialVelocity")
+          : frameDict.getOrDefault<vector>("u0", vector::zero);
 
         if (frameDict.found("initialAcceleration"))
         {
@@ -330,7 +337,7 @@ void fallingInletVelocityFvPatchVectorField::write(Ostream& os) const
 
     if (overrideParams_)
     {
-        os.writeEntry("u0",           u0_);
+        os.writeEntry("initialVelocity", u0_);
         os.writeEntry("acceleration", acceleration_);
         if (maxFrameSpeed_ < GREAT)
         {

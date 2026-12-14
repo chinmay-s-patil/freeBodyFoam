@@ -74,7 +74,8 @@ Foam::solidBodyMotionFunctions::freeBodyRotationalMotion::freeBodyRotationalMoti
 )
 :
     solidBodyMotionFunction(SBMFCoeffs, runTime),
-    origin_(SBMFCoeffs.getOrDefault<point>("origin", point::zero))
+    origin_(SBMFCoeffs.getOrDefault<point>("origin", point::zero)),
+    regionName_(SBMFCoeffs.getOrDefault<word>("region", polyMesh::defaultRegion))
 {}
 
 
@@ -83,12 +84,12 @@ Foam::solidBodyMotionFunctions::freeBodyRotationalMotion::freeBodyRotationalMoti
 Foam::septernion
 Foam::solidBodyMotionFunctions::freeBodyRotationalMotion::transformation() const
 {
-    if (!time_.foundObject<polyMesh>(polyMesh::defaultRegion))
+    if (!time_.foundObject<polyMesh>(regionName_))
     {
         return septernion::I;
     }
 
-    const polyMesh& mesh = time_.lookupObject<polyMesh>(polyMesh::defaultRegion);
+    const polyMesh& mesh = time_.lookupObject<polyMesh>(regionName_);
 
     if
     (
@@ -127,6 +128,7 @@ bool Foam::solidBodyMotionFunctions::freeBodyRotationalMotion::read
     if (solidBodyMotionFunction::read(SBMFCoeffs))
     {
         SBMFCoeffs.readIfPresent("origin", origin_);
+        SBMFCoeffs.readIfPresent("region", regionName_);
         return true;
     }
 

@@ -2,6 +2,10 @@
 .github
 **/Make/linux*
 Make/linux*
+**/lnInclude/
+lnInclude/
+platforms/
+linux64GccDPInt32Opt/
 *.o
 *.so
 *.dep

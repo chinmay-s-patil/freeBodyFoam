@@ -26,7 +26,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 // ============================================================
-//  predictRotorDynamics.H — 6DoF Rotational Predictor Step
+//  predictBodyDynamics.H — 6DoF Rotational Predictor Step
 // ============================================================
 
 qBody_old = qBody;

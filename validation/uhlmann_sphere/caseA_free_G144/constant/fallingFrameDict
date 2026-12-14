@@ -14,7 +14,7 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-u0                  ( 0 0 0 );
+initialVelocity     ( 0 0 0 );
 acceleration        ( 0 0 0 );
 initialAcceleration ( 0 -0.25 0 );
 
@@ -32,10 +32,10 @@ groundInterrupt     off;
 includeBuoyancy     true;
 addedMass           ( 0.2618 0.2618 0.2618 );
 
-rotor
+body
 {
-    hubOrigin         (0 0 0);
-    inertiaPrincipal  (0.0785398 0.0785398 0.0785398);
+    origin            (0 0 0);
+    momentOfInertia   (0.0785398 0.0785398 0.0785398);
     rotationFreedom   (1 1 1);
     initialOmega      (0 0 0);
     initialAxis       (0 1 0);

@@ -137,13 +137,12 @@ Foam::solidBodyMotionFunctions::sixDoFRotatingMotion::sixDoFRotatingMotion
 :
     solidBodyMotionFunction(SBMFCoeffs, runTime),
     origin_(SBMFCoeffs.getOrDefault<point>("origin", point::zero)),
-    axis_(SBMFCoeffs.getOrDefault<vector>("axis", vector(0, 1, 0))),
+    axis_(SBMFCoeffs.get<vector>("axis")),
     patches_(SBMFCoeffs.get<wordRes>("patches")),
-    mass_(SBMFCoeffs.getOrDefault<scalar>("mass", 0.012)),
-    momentOfInertia_(SBMFCoeffs.getOrDefault<scalar>("momentOfInertia", 6.5e-5)),
+    momentOfInertia_(SBMFCoeffs.get<scalar>("momentOfInertia")),
     omega0_(SBMFCoeffs.getOrDefault<scalar>("omega0", 0.0)),
     damping_(SBMFCoeffs.getOrDefault<scalar>("damping", 0.0)),
-    rhoInf_(SBMFCoeffs.getOrDefault<scalar>("rhoInf", 1.225)),
+    rhoInf_(SBMFCoeffs.get<scalar>("rhoInf")),
     rhoName_(SBMFCoeffs.getOrDefault<word>("rho", "rhoInf")),
     report_(SBMFCoeffs.getOrDefault<bool>("report", true)),
     omega_(omega0_),
@@ -238,7 +237,6 @@ bool Foam::solidBodyMotionFunctions::sixDoFRotatingMotion::read
         SBMFCoeffs.readIfPresent("axis", axis_);
         axis_.normalise();
         SBMFCoeffs.readIfPresent("patches", patches_);
-        SBMFCoeffs.readIfPresent("mass", mass_);
         SBMFCoeffs.readIfPresent("momentOfInertia", momentOfInertia_);
         SBMFCoeffs.readIfPresent("damping", damping_);
         SBMFCoeffs.readIfPresent("rhoInf", rhoInf_);

@@ -81,18 +81,18 @@ altitude.value() = alt_pred;
 if (densityModel == "altitudeBased")
 {
     const scalar effectiveAlt = max(alt_pred - groundAltitude, 0.0);
-    rhoAtmosphere.value() = rhoRef * std::exp(-effectiveAlt / scaleHeight);
+    fluidDensity.value() = rhoRef * std::exp(-effectiveAlt / scaleHeight);
 }
 else
 {
-    rhoAtmosphere.value() = rhoRef;
+    fluidDensity.value() = rhoRef;
 }
 
 if (gravityModel == "altitudeBased")
 {
     const scalar magG0 = max(mag(initialGravity), SMALL);
     const scalar effectiveAlt = max(alt_pred - groundAltitude, 0.0);
-    const scalar gMag = magG0 * sqr(earthRadius / (earthRadius + effectiveAlt));
+    const scalar gMag = magG0 * sqr(planetaryRadius / (planetaryRadius + effectiveAlt));
     gravity.value() = (initialGravity / magG0) * gMag;
 }
 else

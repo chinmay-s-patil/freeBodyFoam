@@ -22,13 +22,13 @@ ln -s "$SRC/constant/polyMesh" "$CASE/constant/polyMesh"        # shared mesh, n
 cp "$SRC/Allrun" "$SRC/Allclean" "$CASE/"
 
 FF=$CASE/constant/fallingFrameDict
-foamDictionary -entry u0                -set "(0 -$V 0)" "$FF" >/dev/null   # body moves down, relative flow +Y
+foamDictionary -entry initialVelocity                -set "(0 -$V 0)" "$FF" >/dev/null   # body moves down, relative flow +Y
 foamDictionary -entry acceleration      -set "(0 0 0)"   "$FF" >/dev/null   # no gravity: no hydrostatic/buoyancy term
 foamDictionary -entry initialAcceleration -set "(0 0 0)" "$FF" >/dev/null
 foamDictionary -entry freedom           -set "(0 0 0)"   "$FF" >/dev/null   # frame velocity frozen
-foamDictionary -entry rotor/rotationFreedom -set "(0 0 0)" "$FF" >/dev/null # disk attitude frozen (broadside)
-foamDictionary -entry rotor/initialOmega    -set "(0 0 0)" "$FF" >/dev/null
-foamDictionary -entry rotor/report          -set false     "$FF" >/dev/null
+foamDictionary -entry body/rotationFreedom -set "(0 0 0)" "$FF" >/dev/null # disk attitude frozen (broadside)
+foamDictionary -entry body/initialOmega    -set "(0 0 0)" "$FF" >/dev/null
+foamDictionary -entry body/report          -set false     "$FF" >/dev/null
 foamDictionary -entry internalField -set "uniform (0 $V 0)" "$CASE/0/U" >/dev/null  # warm start, no impulsive start
 foamDictionary -entry endTime -set "$END" "$CASE/system/controlDict" >/dev/null
 foamDictionary -entry purgeWrite -set 0 "$CASE/system/controlDict" >/dev/null

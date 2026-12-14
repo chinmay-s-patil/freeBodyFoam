@@ -69,7 +69,7 @@ def main():
         }}
         // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-        u0                  ( 0 -{V:.6f} 0 );
+        initialVelocity     ( 0 -{V:.6f} 0 );
         acceleration        ( 0 0 0 );
         initialAcceleration ( 0 0 0 );
 
@@ -83,10 +83,10 @@ def main():
 
         freedom             ( 0 0 0 );
 
-        rotor
+        body
         {{
-            hubOrigin         (0 0 0);
-            inertiaPrincipal  (5.6436e-14 1.1278e-13 5.6436e-14);
+            origin            (0 0 0);
+            momentOfInertia   (5.6436e-14 1.1278e-13 5.6436e-14);
             meshTiltAngleDeg  0.0;
             meshTiltAxis      (1 0 0);
             rotationFreedom   (0 0 0);

@@ -49,7 +49,9 @@ IOdictionary fallingFrameDict
 
 const vector u0
 (
-    fallingFrameDict.getOrDefault<vector>("u0", vector::zero)
+    fallingFrameDict.found("initialVelocity")
+  ? fallingFrameDict.get<vector>("initialVelocity")
+  : fallingFrameDict.getOrDefault<vector>("u0", vector::zero)
 );
 
 // Support both 'gravity' and 'acceleration' dictionary keys for planetary gravity
@@ -108,23 +110,24 @@ const vector initialFrameAcc
   : cmptMultiply(initialGravity + initialExtLoad.force / bodyMass, freedomMask)
 );
 
-const wordList patchNames
+const wordRes patchNames
 (
-    fallingFrameDict.get<wordList>("patches")
+    fallingFrameDict.get<wordRes>("patches")
 );
 
-// Validate that specified patches exist in the mesh
-forAll(patchNames, patchI)
+const labelList patchIDs
+(
+    mesh.boundaryMesh().indices(patchNames)
+);
+
+// Validate that at least one patch matched in the mesh
+if (patchIDs.empty())
 {
-    const label patchID = mesh.boundaryMesh().findPatchID(patchNames[patchI]);
-    if (patchID == -1)
-    {
-        FatalErrorInFunction
-            << "Patch '" << patchNames[patchI] << "' specified in fallingFrameDict "
-            << "was not found in boundary mesh! Available patches: "
-            << mesh.boundaryMesh().names()
-            << exit(FatalError);
-    }
+    FatalErrorInFunction
+        << "No boundary patches matched '" << patchNames
+        << "' specified in fallingFrameDict! Available patches: "
+        << mesh.boundaryMesh().names()
+        << exit(FatalError);
 }
 
 const scalar rhoRef
@@ -223,9 +226,11 @@ const scalar scaleHeight
     fallingFrameDict.getOrDefault<scalar>("scaleHeight", 8400.0)
 );
 
-const scalar earthRadius
+const scalar planetaryRadius
 (
-    fallingFrameDict.getOrDefault<scalar>("earthRadius", 6371000.0)
+    fallingFrameDict.found("planetaryRadius")
+  ? fallingFrameDict.get<scalar>("planetaryRadius")
+  : fallingFrameDict.getOrDefault<scalar>("earthRadius", 6371000.0)
 );
 
 #if defined(FF_INCOMPRESSIBLE)
@@ -234,9 +239,11 @@ const scalar gammaCoeff
     fallingFrameDict.getOrDefault<scalar>("gamma", 1.4)
 );
 
-const scalar pAtmSeaLevel
+const scalar pGround
 (
-    fallingFrameDict.getOrDefault<scalar>("seaLevelPressure", 101325.0)
+    fallingFrameDict.found("groundPressure")
+  ? fallingFrameDict.get<scalar>("groundPressure")
+  : fallingFrameDict.getOrDefault<scalar>("seaLevelPressure", 101325.0)
 );
 #endif
 
@@ -257,7 +264,7 @@ bool triggerGroundInterrupt = false;
 bool triggerMachStopper = false;
 
 Info<< "  Falling body properties:" << nl
-    << "    u0             = " << u0 << " m/s" << nl
+    << "    initialVelocity= " << u0 << " m/s" << nl
     << "    initialAcc     = " << initialFrameAcc << " m/s2" << nl
     << "    gravity        = " << initialGravity << " m/s2" << nl
     << "    freedom        = " << freedomMask << nl
@@ -278,7 +285,7 @@ Info<< "  Falling body properties:" << nl
 if (densityModel == "altitudeBased")
 {
     Info<< "    Note: In compressible solvers, flow density is governed by the" << nl
-        << "          thermodynamic equation of state. rhoAtmosphere tracks" << nl
+        << "          thermodynamic equation of state. fluidDensity tracks" << nl
         << "          the barometric reference density for diagnostics." << nl;
 }
 #endif
@@ -416,18 +423,18 @@ uniformDimensionedVectorField gravity
     dimensionedVector("gravity", dimAcceleration, initialGravity)
 );
 
-uniformDimensionedScalarField rhoAtmosphere
+uniformDimensionedScalarField fluidDensity
 (
     IOobject
     (
-        "rhoAtmosphere",
+        "fluidDensity",
         runTime.timeName(),
         "uniform",
         mesh,
         IOobject::READ_IF_PRESENT,
         IOobject::AUTO_WRITE
     ),
-    dimensionedScalar("rhoAtmosphere", dimDensity, rhoRef)
+    dimensionedScalar("fluidDensity", dimDensity, rhoRef)
 );
 
 uniformDimensionedVectorField pressureForce

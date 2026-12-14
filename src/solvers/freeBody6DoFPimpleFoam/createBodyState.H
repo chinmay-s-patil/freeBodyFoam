@@ -26,7 +26,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 // ============================================================
-//  createRotorState.H — 6DoF Rotational State Initialization
+//  createBodyState.H — 6DoF Rotational State Initialization
 // ============================================================
 
 #include "uniformDimensionedFields.H"
@@ -34,23 +34,37 @@ License
 #include "mathematicalConstants.H"
 #include "OFstream.H"
 
-Info<< "Reading rotor configuration from fallingFrameDict\n" << endl;
+Info<< "Reading 6DoF body rotational configuration from fallingFrameDict\n" << endl;
 
 const dictionary& rotorDict =
-    fallingFrameDict.found("rotor")
-  ? fallingFrameDict.subDict("rotor")
-  : fallingFrameDict;
+    fallingFrameDict.found("body")
+  ? fallingFrameDict.subDict("body")
+  : (
+        fallingFrameDict.found("rotor")
+      ? fallingFrameDict.subDict("rotor")
+      : fallingFrameDict
+    );
 
 const point hubOrigin
 (
-    rotorDict.getOrDefault<point>("hubOrigin", point::zero)
+    rotorDict.found("origin")
+  ? rotorDict.get<point>("origin")
+  : rotorDict.getOrDefault<point>("hubOrigin", point::zero)
 );
+
+if (!rotorDict.found("momentOfInertia") && !rotorDict.found("inertiaPrincipal"))
+{
+    FatalErrorInFunction
+        << "Mandatory entry 'momentOfInertia' (or legacy 'inertiaPrincipal') "
+        << "not found in 6DoF body rotational configuration."
+        << exit(FatalError);
+}
 
 const vector Ib
 (
-    rotorDict.found("inertiaPrincipal")
-  ? rotorDict.get<vector>("inertiaPrincipal")
-  : rotorDict.getOrDefault<vector>("momentOfInertia", vector(3.919575e-05, 3.945599e-05, 3.769299e-07))
+    rotorDict.found("momentOfInertia")
+  ? rotorDict.get<vector>("momentOfInertia")
+  : rotorDict.get<vector>("inertiaPrincipal")
 );
 
 if (Ib.x() <= 0.0 || Ib.y() <= 0.0 || Ib.z() <= 0.0)
@@ -87,7 +101,9 @@ const tensor JbInv = inv(Jb);
 
 const vector addedInertiaPrincipal
 (
-    rotorDict.getOrDefault<vector>("addedInertiaPrincipal", vector::zero)
+    rotorDict.found("addedMomentOfInertia")
+  ? rotorDict.get<vector>("addedMomentOfInertia")
+  : rotorDict.getOrDefault<vector>("addedInertiaPrincipal", vector::zero)
 );
 
 const tensor JbEffCalc
@@ -238,7 +254,7 @@ vector omegaB_old = omegaB;
 autoPtr<OFstream> tumbleLogPtr;
 if (Pstream::master())
 {
-    fileName tumbleDir = runTime.globalPath() / "postProcessing" / "tumbleMotion";
+    fileName tumbleDir = runTime.globalPath() / "postProcessing" / "6DoFMotion";
     mkDir(tumbleDir);
     fileName tumbleFile = tumbleDir / "motion.dat";
 

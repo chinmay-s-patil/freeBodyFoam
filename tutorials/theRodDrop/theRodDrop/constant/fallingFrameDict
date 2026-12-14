@@ -16,7 +16,7 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Initial velocity of the body at t = 0 [m/s] (vector)
-u0                  ( 0 0 0 );
+initialVelocity     ( 0 0 0 );
 
 // Gravitational acceleration vector [m/s^2] (vector)
 acceleration        ( 0 -9.81 0 );

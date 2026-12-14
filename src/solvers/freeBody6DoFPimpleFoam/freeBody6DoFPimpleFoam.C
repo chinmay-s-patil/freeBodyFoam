@@ -94,8 +94,8 @@ int main(int argc, char *argv[])
     // Read fallingFrameDict, create uniform registered translation fields
     #include "createFallingFrameFields.H"
 
-    // Read rotor settings, create uniform registered attitude fields
-    #include "createRotorState.H"
+    // Read body rotational settings, create uniform registered attitude fields
+    #include "createBodyState.H"
 
     // Total pressure field p = p_rgh + gh for visualization & post-processing
     volScalarField p
@@ -144,8 +144,8 @@ int main(int argc, char *argv[])
         // Dynamic update: predictor step for frame velocity, altitude, and BCs
         #include "predictFallingFrameMotion.H"
 
-        // Dynamic update: predictor step for rotor attitude and registered fields
-        #include "predictRotorDynamics.H"
+        // Dynamic update: predictor step for body attitude and registered fields
+        #include "predictBodyDynamics.H"
 
         // --- Pressure-velocity PIMPLE corrector loop
         while (pimple.loop())
@@ -196,8 +196,8 @@ int main(int argc, char *argv[])
         // Dynamic update: corrector step for frame velocity, altitude, and forces
         #include "correctFallingFrameMotion.H"
 
-        // Dynamic update: corrector step for rotor moments, angular velocity, and attitude
-        #include "correctRotorDynamics.H"
+        // Dynamic update: corrector step for body moments, angular velocity, and attitude
+        #include "correctBodyDynamics.H"
 
         // Reconstruct total pressure p = p_rgh + gh
         p = p_rgh + gh;

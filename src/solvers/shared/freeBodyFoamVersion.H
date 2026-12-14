@@ -28,6 +28,6 @@ License
 #ifndef freeBodyFoamVersion_H
 #define freeBodyFoamVersion_H
 
-#define FREEBODYFOAM_VERSION "0.1.0"
+#define FREEBODYFOAM_VERSION "0.2.0"
 
 #endif

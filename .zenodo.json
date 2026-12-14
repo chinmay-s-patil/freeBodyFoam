@@ -9,8 +9,8 @@
   "access_right": "open",
   "license": "GPL-3.0-or-later",
   "upload_type": "software",
-  "version": "0.1.0",
-  "publication_date": "2026-11-12",
+  "version": "0.2.0",
+  "publication_date": "2026-12-14",
   "keywords": [
     "OpenFOAM",
     "CFD",

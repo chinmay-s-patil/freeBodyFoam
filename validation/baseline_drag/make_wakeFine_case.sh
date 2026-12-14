@@ -26,9 +26,9 @@ warm_case()   # warm_case <name> : dicts + warm-start edits, mesh left to the ca
     cp "$ROOT"/case/0/{U,p_rgh} "$C/0/"
     cp "$ROOT/case/Allrun" "$ROOT/case/Allclean" "$C/"
     local FF=$C/constant/fallingFrameDict
-    foamDictionary -entry u0 -set "(0 -$V_START 0)" "$FF" >/dev/null
+    foamDictionary -entry initialVelocity -set "(0 -$V_START 0)" "$FF" >/dev/null
     foamDictionary -entry initialAcceleration -set "(0 0 0)" "$FF" >/dev/null   # no spurious g at the first step
-    foamDictionary -entry rotor/initialOmega -set "($OMEGA0 0 0)" "$FF" >/dev/null
+    foamDictionary -entry body/initialOmega -set "($OMEGA0 0 0)" "$FF" >/dev/null
     foamDictionary -entry internalField -set "uniform (0 $V_START 0)" "$C/0/U" >/dev/null
     foamDictionary -entry endTime -set "$END" "$C/system/controlDict" >/dev/null
 }

@@ -15,7 +15,7 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Initial fall velocity (vector) [m/s]
-u0                  ( 0 0 0 );
+initialVelocity     ( 0 0 0 );
 
 // Planetary gravity [m/s^2]
 acceleration        ( 0 -9.81 0 );
@@ -38,13 +38,13 @@ gravityModel        constant;
 groundInterrupt     off;
 
 // Full 3D 6DoF Rotational Dynamics
-rotor
+body
 {
-    hubOrigin         (0 0 0);
+    origin            (0 0 0);
 
     // Principal moments of inertia: I_xx I_yy I_zz [kg*m^2]
     // Solid sphere: I = (2/5) * m * R^2 = 1.27627e-4 kg*m^2 (isotropic)
-    inertiaPrincipal  (1.27627e-04 1.27627e-04 1.27627e-04);
+    momentOfInertia   (1.27627e-04 1.27627e-04 1.27627e-04);
 
     // 3D rotational freedom mask: full (roll pitch yaw) unrestricted rotation
     rotationFreedom   (1 1 1);

@@ -162,9 +162,21 @@ void Foam::functionObjects::fallingMotion::printConsole(const fvMesh& mesh)
     {
         Info<< "  Max Local Mach = " << mesh.lookupObject<uniformDimensionedScalarField>("maxLocalMachNumber").value() << endl;
     }
-    if (printDynamicPressure_ && mesh.foundObject<uniformDimensionedScalarField>("rhoAtmosphere") && mesh.foundObject<uniformDimensionedVectorField>("relativeVelocity"))
+    if
+    (
+        printDynamicPressure_
+     && (
+            mesh.foundObject<uniformDimensionedScalarField>("fluidDensity")
+         || mesh.foundObject<uniformDimensionedScalarField>("rhoAtmosphere")
+        )
+     && mesh.foundObject<uniformDimensionedVectorField>("relativeVelocity")
+    )
     {
-        const scalar rho = mesh.lookupObject<uniformDimensionedScalarField>("rhoAtmosphere").value();
+        const word rhoFieldName =
+            mesh.foundObject<uniformDimensionedScalarField>("fluidDensity")
+          ? "fluidDensity"
+          : "rhoAtmosphere";
+        const scalar rho = mesh.lookupObject<uniformDimensionedScalarField>(rhoFieldName).value();
         const vector& Urel = mesh.lookupObject<uniformDimensionedVectorField>("relativeVelocity").value();
         Info<< "  Dynamic Pressure = " << (0.5 * rho * magSqr(Urel)) << " Pa" << endl;
     }
@@ -188,7 +200,11 @@ void Foam::functionObjects::fallingMotion::writeLog(const fvMesh& mesh)
     const vector& Aframe = mesh.lookupObject<uniformDimensionedVectorField>("frameAcceleration").value();
     const scalar alt     = mesh.lookupObject<uniformDimensionedScalarField>("altitude").value();
     const vector& grav   = mesh.lookupObject<uniformDimensionedVectorField>("gravity").value();
-    const scalar rho     = mesh.lookupObject<uniformDimensionedScalarField>("rhoAtmosphere").value();
+    const word rhoFieldName =
+        mesh.foundObject<uniformDimensionedScalarField>("fluidDensity")
+      ? "fluidDensity"
+      : "rhoAtmosphere";
+    const scalar rho     = mesh.lookupObject<uniformDimensionedScalarField>(rhoFieldName).value();
     const scalar a_sound = mesh.foundObject<uniformDimensionedScalarField>("speedOfSound")
                          ? mesh.lookupObject<uniformDimensionedScalarField>("speedOfSound").value()
                          : 0.0;

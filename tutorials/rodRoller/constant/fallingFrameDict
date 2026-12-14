@@ -15,7 +15,7 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Initial fall velocity (vector) [m/s]
-u0                  ( 0 0 0 );
+initialVelocity     ( 0 0 0 );
 
 // Planetary gravity [m/s^2]
 acceleration        ( 0 -9.81 0 );
@@ -38,14 +38,14 @@ groundInterrupt     off;
 
 // 6DoF Rotational Dynamics
 // Pure rotation about Z-axis enabled; roll and pitch locked
-rotor
+body
 {
-    hubOrigin         (0 0 0);
+    origin            (0 0 0);
 
     // Principal moments of inertia: I_xx I_yy I_zz [kg*m^2]
     // I_zz = 0.5 * m * R^2 = 9.864e-5 kg*m^2
     // I_xx = I_yy = (1/12) * m * (3*R^2 + L^2) = 1.52e-4 kg*m^2
-    inertiaPrincipal  (1.52e-04 1.52e-04 9.864e-05);
+    momentOfInertia   (1.52e-04 1.52e-04 9.864e-05);
 
     // 3D rotational freedom mask: (roll pitch yaw) = (0 0 1) -> pure Z rotation
     rotationFreedom   (0 0 1);

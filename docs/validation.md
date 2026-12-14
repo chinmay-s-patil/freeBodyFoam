@@ -30,7 +30,7 @@ Incompressible 6DoF code verification checks pass and tumbling Strouhal numbers 
 ## 2. Code Verification (Rigid-Body Kinematics & Sliding AMI)
 
 ### 2.1 6DoF Rotational ODE Integration
-The 6DoF rotational dynamics in [`freeBody6DoFPimpleFoam`](../src/solvers/freeBody6DoFPimpleFoam/freeBody6DoFPimpleFoam.C) are integrated sequentially in [`correctRotorDynamics.H`](../src/solvers/freeBody6DoFPimpleFoam/correctRotorDynamics.H):
+The 6DoF rotational dynamics in [`freeBody6DoFPimpleFoam`](../src/solvers/freeBody6DoFPimpleFoam/freeBody6DoFPimpleFoam.C) are integrated sequentially in [`correctBodyDynamics.H`](../src/solvers/freeBody6DoFPimpleFoam/correctBodyDynamics.H):
 1. **Angular Velocity ($\boldsymbol{\omega}$)**: Solved using standard explicit 4th-order Runge-Kutta (RK4) on Euler's equations:
    $$\mathbf{J}_b \frac{d\boldsymbol{\omega}_b}{dt} + \boldsymbol{\omega}_b \times (\mathbf{J}_b \boldsymbol{\omega}_b) = \mathbf{M}_b$$
    Algorithmic convergence testing on asymmetric precession test functions demonstrates asymptotic convergence order $p = 3.9910$ (matching theoretical RK4).
@@ -132,11 +132,12 @@ Tinklenberg et al. (2023, Table 1) report $h = 50 \pm 7.5\ \mu\text{m}$ as the s
 
 ## 6. Formal Verification Documents & Data Availability
 
-The complete 18-page ASME V&V 20 report is maintained in the `validation/` directory:
+The complete 18-page ASME V&V 20 report and benchmark specifications are maintained in the `validation/` directory:
 * Reproducibility & Data Manifest: [`validation/README.md`](../validation/README.md)
 * PDF Document: [`validation/report.pdf`](../validation/report.pdf)
 * LaTeX Source: [`validation/report.tex`](../validation/report.tex)
 * Markdown Source: [`validation/report.md`](../validation/report.md)
+* Code Verification & GCI Drivers: [`validation/code_verification/verify_6dof_integrator.py`](../validation/code_verification/verify_6dof_integrator.py), [`validation/code_verification/check_run_consistency.py`](../validation/code_verification/check_run_consistency.py), [`validation/temporal_convergence/compute_temporal_gci.py`](../validation/temporal_convergence/compute_temporal_gci.py), and [`validation/mesh_convergence/compute_gci.py`](../validation/mesh_convergence/compute_gci.py).
 * Archival CFD Datasets: Reduced 6DoF kinematic motion telemetry (`motion.dat`, ~30 MB) across all benchmark runs (tumbling disk, Uhlmann Case A sphere, Fernandes disk release) is tracked directly in Git for instant benchmark reproduction. Full 3D OpenFOAM volume fields (6.4 GB transient drop, 25 GB tumbling run, Uhlmann sphere checkpoints, and decomposed `processor*` subdomains) are deposited on Zenodo ([DOI: 10.5281/zenodo.24260503](https://doi.org/10.5281/zenodo.24260503); software [DOI: 10.5281/zenodo.24148918](https://doi.org/10.5281/zenodo.24148918); packaging manifest in [`validation/README.md`](../validation/README.md)).
 
 ---

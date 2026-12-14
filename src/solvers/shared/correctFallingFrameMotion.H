@@ -45,48 +45,42 @@ vector fVisc = vector::zero;
 tmp<volSymmTensorField> tdevTau = turbulence->devReff();
 const volSymmTensorField& devTau = tdevTau();
 
-forAll(patchNames, i)
+forAll(patchIDs, i)
 {
-    const label patchi = mesh.boundaryMesh().findPatchID(patchNames[i]);
-    if (patchi != -1)
+    const label patchi = patchIDs[i];
+    const fvPatchScalarField& p_rgh_p = p_rgh.boundaryField()[patchi];
+    const fvPatchScalarField& gh_p = gh.boundaryField()[patchi];
+    const fvPatchSymmTensorField& devTau_p = devTau.boundaryField()[patchi];
+    const vectorField& Sf = mesh.boundary()[patchi].Sf();
+
+    forAll(p_rgh_p, facei)
     {
-        const fvPatchScalarField& p_rgh_p = p_rgh.boundaryField()[patchi];
-        const fvPatchScalarField& gh_p = gh.boundaryField()[patchi];
-        const fvPatchSymmTensorField& devTau_p = devTau.boundaryField()[patchi];
-        const vectorField& Sf = mesh.boundary()[patchi].Sf();
+        // Total pressure: p = p_rgh + gh if includeBuoyancy is true (default), else p_rgh
+        const scalar pFace = includeBuoyancy ? (p_rgh_p[facei] + gh_p[facei]) : p_rgh_p[facei];
+        fPress += pFace * Sf[facei] * fluidDensity.value();
 
-        forAll(p_rgh_p, facei)
-        {
-            // Total pressure: p = p_rgh + gh if includeBuoyancy is true (default), else p_rgh
-            const scalar pFace = includeBuoyancy ? (p_rgh_p[facei] + gh_p[facei]) : p_rgh_p[facei];
-            fPress += pFace * Sf[facei] * rhoAtmosphere.value();
-
-            // Viscous shear force exerted on body wall by fluid: (devTau & Sf) * rho
-            fVisc += (devTau_p[facei] & Sf[facei]) * rhoAtmosphere.value();
-        }
+        // Viscous shear force exerted on body wall by fluid: (devTau & Sf) * rho
+        fVisc += (devTau_p[facei] & Sf[facei]) * fluidDensity.value();
     }
 }
 #elif defined(FF_COMPRESSIBLE)
 tmp<volSymmTensorField> tdevTau = turbulence->devRhoReff();
 const volSymmTensorField& devTau = tdevTau();
 
-forAll(patchNames, i)
+forAll(patchIDs, i)
 {
-    const label patchi = mesh.boundaryMesh().findPatchID(patchNames[i]);
-    if (patchi != -1)
+    const label patchi = patchIDs[i];
+    const fvPatchScalarField& p_p = p.boundaryField()[patchi];
+    const fvPatchSymmTensorField& devTau_p = devTau.boundaryField()[patchi];
+    const vectorField& Sf = mesh.boundary()[patchi].Sf();
+
+    forAll(p_p, facei)
     {
-        const fvPatchScalarField& p_p = p.boundaryField()[patchi];
-        const fvPatchSymmTensorField& devTau_p = devTau.boundaryField()[patchi];
-        const vectorField& Sf = mesh.boundary()[patchi].Sf();
+        // Pressure force: p is static pressure [Pa] in compressible solver
+        fPress += p_p[facei] * Sf[facei];
 
-        forAll(p_p, facei)
-        {
-            // Pressure force: p is static pressure [Pa] in compressible solver
-            fPress += p_p[facei] * Sf[facei];
-
-            // Viscous shear force exerted on body wall by fluid: (devTau & Sf)
-            fVisc += (devTau_p[facei] & Sf[facei]);
-        }
+        // Viscous shear force exerted on body wall by fluid: (devTau & Sf)
+        fVisc += (devTau_p[facei] & Sf[facei]);
     }
 }
 #endif
@@ -134,18 +128,18 @@ altitude.value()          = alt_corrected;
 if (densityModel == "altitudeBased")
 {
     const scalar effectiveAlt = max(alt_corrected - groundAltitude, 0.0);
-    rhoAtmosphere.value() = rhoRef * std::exp(-effectiveAlt / scaleHeight);
+    fluidDensity.value() = rhoRef * std::exp(-effectiveAlt / scaleHeight);
 }
 else
 {
-    rhoAtmosphere.value() = rhoRef;
+    fluidDensity.value() = rhoRef;
 }
 
 if (gravityModel == "altitudeBased")
 {
     const scalar magG0 = max(mag(initialGravity), SMALL);
     const scalar effectiveAlt = max(alt_corrected - groundAltitude, 0.0);
-    const scalar gMag = magG0 * sqr(earthRadius / (earthRadius + effectiveAlt));
+    const scalar gMag = magG0 * sqr(planetaryRadius / (planetaryRadius + effectiveAlt));
     gravity.value() = (initialGravity / magG0) * gMag;
 }
 else
@@ -186,8 +180,8 @@ U.correctBoundaryConditions();
 // ------------------------------------------------------------
 #if defined(FF_INCOMPRESSIBLE)
 {
-    const scalar rhoVal = max(rhoAtmosphere.value(), SMALL);
-    const scalar pAtm = pAtmSeaLevel * (rhoVal / max(rhoRef, SMALL));
+    const scalar rhoVal = max(fluidDensity.value(), SMALL);
+    const scalar pAtm = pGround * (rhoVal / max(rhoRef, SMALL));
     const scalar a_sound = Foam::sqrt(gammaCoeff * (pAtm / rhoVal));
     speedOfSound.value() = a_sound;
 
@@ -216,7 +210,7 @@ U.correctBoundaryConditions();
     forAll(mesh.boundaryMesh(), patchi)
     {
         const polyPatch& pp = mesh.boundaryMesh()[patchi];
-        if (!pp.coupled() && pp.type() != "empty" && !patchNames.found(pp.name()))
+        if (!pp.coupled() && pp.type() != "empty" && !patchNames.match(pp.name()))
         {
             const fvPatchScalarField& c_p = c.boundaryField()[patchi];
             const scalarField& magSf = mesh.magSf().boundaryField()[patchi];
@@ -316,7 +310,7 @@ U.correctBoundaryConditions();
                 Info<< "\n[DIAGNOSTIC] Natural terminal velocity detected:" << nl
                     << "    Vt       = " << mag(frameVelocity.value()) << " m/s" << nl
                     << "    altitude = " << altitude.value() << " m" << nl
-                    << "    rho      = " << rhoAtmosphere.value() << " kg/m3" << nl
+                    << "    rho      = " << fluidDensity.value() << " kg/m3" << nl
                     << "    a_sound  = " << speedOfSound.value() << " m/s" << nl
                     << "    Mach     = " << machNumber.value() << nl
                     << "    Faero    = " << aeroForce.value() << " N" << nl
@@ -378,7 +372,7 @@ if (fallingFrameDict.found("print"))
     #endif
     if (printDict.getOrDefault<bool>("dynamicPressure", false))
     {
-        const scalar qDyn = 0.5 * rhoAtmosphere.value() * magSqr(relativeVelocity.value());
+        const scalar qDyn = 0.5 * fluidDensity.value() * magSqr(relativeVelocity.value());
         Info<< "Dynamic Pressure = " << qDyn << " Pa" << endl;
     }
     if (printDict.getOrDefault<bool>("pressureForce", false))
@@ -391,11 +385,37 @@ if (fallingFrameDict.found("print"))
     }
     if (printDict.getOrDefault<bool>("gravityForce", true))
     {
-        Info<< "Fgravity = " << gravityForce.value().y() << " N" << endl;
+        const vector& gForce = gravityForce.value();
+        const scalar magFgrav = mag(gForce);
+        if (magFgrav > SMALL)
+        {
+            const vector gUnit = gForce / magFgrav;
+            const scalar tol = 1.0 - 1e-6;
+            if (mag(gUnit.x()) > tol)
+            {
+                Info<< "Fgravity = " << gForce.x() << " N (X)" << endl;
+            }
+            else if (mag(gUnit.y()) > tol)
+            {
+                Info<< "Fgravity = " << gForce.y() << " N (Y)" << endl;
+            }
+            else if (mag(gUnit.z()) > tol)
+            {
+                Info<< "Fgravity = " << gForce.z() << " N (Z)" << endl;
+            }
+            else
+            {
+                Info<< "Fgravity = " << magFgrav << " N (vector: " << gForce << ")" << endl;
+            }
+        }
+        else
+        {
+            Info<< "Fgravity = " << gForce << " N" << endl;
+        }
     }
     if (printDict.getOrDefault<bool>("aeroForce", true))
     {
-        Info<< "Faero = " << (aeroForce.value().y() >= 0 ? "+" : "") << aeroForce.value().y() << " N" << endl;
+        Info<< "Faero = " << aeroForce.value() << " N" << endl;
     }
     if (printDict.getOrDefault<bool>("externalForce", true))
     {
@@ -476,7 +496,7 @@ if (Pstream::master() && !foMotionActive && fallingFrameDict.getOrDefault<bool>(
                << frameVelocity.value().x() << " " << frameVelocity.value().y() << " " << frameVelocity.value().z() << " "
                << frameAcceleration.value().x() << " " << frameAcceleration.value().y() << " " << frameAcceleration.value().z() << " "
                << gravity.value().x() << " " << gravity.value().y() << " " << gravity.value().z() << " "
-               << rhoAtmosphere.value() << " "
+               << fluidDensity.value() << " "
                << speedOfSound.value() << " "
                << machNumber.value() << " "
                << meanFlowVelocity.value().x() << " " << meanFlowVelocity.value().y() << " " << meanFlowVelocity.value().z() << " "

@@ -80,9 +80,6 @@ class sixDoFRotatingMotion
         //- Patches on which fluid forces/moments are evaluated
         wordRes patches_;
 
-        //- Mass of the body [kg]
-        scalar mass_;
-
         //- Moment of inertia about the spin axis [kg*m^2]
         scalar momentOfInertia_;
 

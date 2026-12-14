@@ -68,6 +68,9 @@ class freeBodyRotationalMotion
         //- Center of rotation / hub position
         point origin_;
 
+        //- Mesh region name
+        word regionName_;
+
 
 public:
 

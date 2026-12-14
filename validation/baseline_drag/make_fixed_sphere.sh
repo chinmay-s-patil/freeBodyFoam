@@ -44,7 +44,7 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-u0                  ( 0 -$V 0 );
+initialVelocity     ( 0 -$V 0 );
 acceleration        ( 0 0 0 );
 initialAcceleration ( 0 0 0 );
 
@@ -58,10 +58,10 @@ densityModel        rhoInf;
 gravityModel        constant;
 groundInterrupt     off;
 
-rotor
+body
 {
-    hubOrigin         (0 0 0);
-    inertiaPrincipal  (1.27627e-04 1.27627e-04 1.27627e-04);
+    origin            (0 0 0);
+    momentOfInertia   (1.27627e-04 1.27627e-04 1.27627e-04);
     rotationFreedom   (0 0 0);
     initialOmega      (0 0 0);
     initialAxis       (0 1 0);

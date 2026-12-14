@@ -15,7 +15,7 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Initial fall velocity (Re = 100 benchmark in water: V = 0.010 m/s)
-u0                  ( 0 -0.010 0 );
+initialVelocity     ( 0 -0.010 0 );
 
 // Effective reduced gravity for submerged body (g_eff = g * (rho_b - rho_f) / rho_b)
 acceleration        ( 0 -0.05967 0 );
@@ -41,12 +41,12 @@ includeBuoyancy     false;
 freedom             ( 0 0 0 );
 
 // 6DoF Rotational Dynamics
-rotor
+body
 {
-    hubOrigin         (0 0 0);
+    origin            (0 0 0);
 
     // Principal moments of inertia: I_xx (pitch) I_yy (spin) I_zz (roll) [kg*m^2]
-    inertiaPrincipal  (5.0046e-10 9.8775e-10 5.0046e-10);
+    momentOfInertia   (5.0046e-10 9.8775e-10 5.0046e-10);
 
     meshTiltAngleDeg  0.0;
     meshTiltAxis      (1 0 0);

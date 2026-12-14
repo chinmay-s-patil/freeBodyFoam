@@ -53,13 +53,13 @@ END=0.08
 V=$(python3 -c "print(f'{$RE*$NU/$D:.6f}')") # 1.039604
 
 FF="$CASE/constant/fallingFrameDict"
-foamDictionary -entry u0                  -set "(0 -$V 0)" "$FF" >/dev/null
+foamDictionary -entry initialVelocity                  -set "(0 -$V 0)" "$FF" >/dev/null
 foamDictionary -entry acceleration        -set "(0 0 0)"   "$FF" >/dev/null
 foamDictionary -entry initialAcceleration -set "(0 0 0)"   "$FF" >/dev/null
 foamDictionary -entry freedom             -set "(0 0 0)"   "$FF" >/dev/null
-foamDictionary -entry rotor/rotationFreedom -set "(0 0 0)" "$FF" >/dev/null
-foamDictionary -entry rotor/initialOmega  -set "(0 0 0)"   "$FF" >/dev/null
-foamDictionary -entry rotor/report        -set false       "$FF" >/dev/null
+foamDictionary -entry body/rotationFreedom -set "(0 0 0)" "$FF" >/dev/null
+foamDictionary -entry body/initialOmega  -set "(0 0 0)"   "$FF" >/dev/null
+foamDictionary -entry body/report        -set false       "$FF" >/dev/null
 
 foamDictionary -entry internalField -set "uniform (0 $V 0)" "$CASE/0/U" >/dev/null
 foamDictionary -entry endTime -set "$END" "$CASE/system/controlDict" >/dev/null

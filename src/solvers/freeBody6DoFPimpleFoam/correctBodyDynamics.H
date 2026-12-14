@@ -26,7 +26,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 // ============================================================
-//  correctRotorDynamics.H — 6DoF Rotational Corrector Step
+//  correctBodyDynamics.H — 6DoF Rotational Corrector Step
 // ============================================================
 
 vector mAero = vector::zero;
@@ -35,24 +35,21 @@ vector mAero = vector::zero;
 tmp<volSymmTensorField> tdevTauRotor = turbulence->devReff();
 const volSymmTensorField& devTauRotor = tdevTauRotor();
 
-forAll(patchNames, i)
+forAll(patchIDs, i)
 {
-    const label patchi = mesh.boundaryMesh().findPatchID(patchNames[i]);
-    if (patchi != -1)
-    {
-        const fvPatchScalarField& p_rgh_p = p_rgh.boundaryField()[patchi];
-        const fvPatchScalarField& gh_p = gh.boundaryField()[patchi];
-        const fvPatchSymmTensorField& devTau_p = devTauRotor.boundaryField()[patchi];
-        const vectorField& Sf = mesh.boundary()[patchi].Sf();
-        const vectorField& Cf = mesh.boundary()[patchi].Cf();
+    const label patchi = patchIDs[i];
+    const fvPatchScalarField& p_rgh_p = p_rgh.boundaryField()[patchi];
+    const fvPatchScalarField& gh_p = gh.boundaryField()[patchi];
+    const fvPatchSymmTensorField& devTau_p = devTauRotor.boundaryField()[patchi];
+    const vectorField& Sf = mesh.boundary()[patchi].Sf();
+    const vectorField& Cf = mesh.boundary()[patchi].Cf();
 
-        forAll(p_rgh_p, facei)
-        {
-            const scalar pFace = includeBuoyancy ? (p_rgh_p[facei] + gh_p[facei]) : p_rgh_p[facei];
-            const vector dFp = pFace * Sf[facei] * rhoAtmosphere.value();
-            const vector dFv = (devTau_p[facei] & Sf[facei]) * rhoAtmosphere.value();
-            mAero += (Cf[facei] - hubOrigin) ^ (dFp + dFv);
-        }
+    forAll(p_rgh_p, facei)
+    {
+        const scalar pFace = includeBuoyancy ? (p_rgh_p[facei] + gh_p[facei]) : p_rgh_p[facei];
+        const vector dFp = pFace * Sf[facei] * fluidDensity.value();
+        const vector dFv = (devTau_p[facei] & Sf[facei]) * fluidDensity.value();
+        mAero += (Cf[facei] - hubOrigin) ^ (dFp + dFv);
     }
 }
 #endif

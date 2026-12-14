@@ -4,6 +4,14 @@ Guide and walkthrough for the official `freeBodyFoam` tutorials.
 
 ---
 
+## Prerequisites & Setup Utilities
+
+* **Python Post-Processing**: Core plotting scripts (`plot_motion.py`, `track_motion.py`) use `numpy`, `scipy`, `matplotlib`, `pandas`, `pillow`, and `pyyaml` (see [`requirements.txt`](../requirements.txt)). Optional 3D video rendering (`animate_motion.py`) additionally requires `pyvista>=0.42` and `imageio>=2.31`.
+* **Dictionary Generator (`writeFFDict`)**: Run `writeFFDict` inside any OpenFOAM case directory to generate a complete, commented template `constant/fallingFrameDict`.
+* **Telemetry Logging**: `theRodDrop` uses the `fallingMotion` functionObject in `system/controlDict`, whereas `rodRoller` and `steelBallRun` use the solver's built-in `writeMotionLog` (`postProcessing/fallingMotion/motion.dat`) and 6DoF rotational logger (`postProcessing/6DoFMotion/motion.dat`).
+
+---
+
 ## Tutorial Suite Summary
 
 | Tutorial | Regime | Dimensions | Translation | Rotation | Dynamic Mesh | Key Verification Metric |

@@ -30,7 +30,7 @@
 
 * **Verified (incompressible 3DoF / 6DoF):** RK4 rotational ODE integration ($p = 3.991$, vacuum invariant drift $< 10^{-14}$), non-inertial frame momentum coupling ($F_{\mathrm{aero}}/mg = 99.97\%$ in `theRodDrop-Denser`), sliding `cyclicAMI` flux conservation ($< 4.8 \times 10^{-13}\text{ m}^3/\text{s}$), and free-settling sphere speed against Uhlmann & Dušek (2014) ($-1.0\%$, buoyancy enabled).
 * **Tumbling disk benchmark (Tinklenberg et al. 2023):** Strouhal number matches ($St = 0.0593$ vs. $0.055\text{--}0.060$ exp.) with bounded numerical uncertainty ($u_{\mathrm{num}} \le 0.93\%$ at $Re = 100$), while terminal settling velocity is $17\%$ lower than experiment (not validated for mean terminal speed).
-* **Experimental / unvalidated:** Compressible solvers (`freeBodyRhoPimpleFoam`, `freeBodyRhoCentralFoam`), `externalForces` models (`constant`, `tabulated`, `thrust`, `sixDoFThrust`), and `powerLaw`/`tabulated` `meanFlowModel` profiles are compiled without public tutorials or validation cases. `libsixDoFRotatingMotion.so` is tested in the private `propFall` case suite, but remains unvalidated in the public benchmark suite.
+* **Experimental / unvalidated:** Compressible solvers (`freeBodyRhoPimpleFoam`, `freeBodyRhoCentralFoam`), `externalForces` models (`constantForce`, `tabulatedForce`, `thrust`, `6DoFThrust`), and `powerLaw`/`tabulated` `meanFlowModel` profiles are compiled without public tutorials or validation cases. `libsixDoFRotatingMotion.so` is tested in the private `propFall` case suite, but remains unvalidated in the public benchmark suite.
 * **Automated tests:** CI runs Python verification/consistency checks, Markdown link checks, and a short `theRodDrop` smoke run.
 
 Details and convergence data are in [docs/validation.md](docs/validation.md#1-validation-status--asme-vv-20-overview).
@@ -43,8 +43,8 @@ Details and convergence data are in [docs/validation.md](docs/validation.md#1-va
 | :--- | :--- | :--- | :--- |
 | `freeBodyPimpleFoam` | Incompressible (body-fixed) | 3D Translation | Verified (frame coupling) |
 | `freeBody6DoFPimpleFoam` | Incompressible (body-fixed) | 6DoF (Translation + Rotation) | Verified (kinematics & AMI) |
-| `freeBodyRhoPimpleFoam` | Compressible (body-fixed) | 3D Translation | Experimental (untested) |
-| `freeBodyRhoCentralFoam` | Transonic / Supersonic (body-fixed) | 3D Translation | Experimental (untested) |
+| `freeBodyRhoPimpleFoam` | Compressible (body-fixed) | 3D Translation (dynamic `machRegime`) | Experimental (untested) |
+| `freeBodyRhoCentralFoam` | Transonic / Supersonic (body-fixed) | 3D Translation (`Kurganov` / `Tadmor`) | Experimental (untested) |
 
 ### Compiled Libraries
 
@@ -53,8 +53,8 @@ Details and convergence data are in [docs/validation.md](docs/validation.md#1-va
 | `libfallingInletVelocity.so` | Frame-coupled inlet velocity BC (`fallingInletVelocity`) | Verified |
 | `libfreeBodyRotationalMotion.so` | 6DoF quaternion solid-body motion (`freeBodyRotationalMotion`) | Verified |
 | `libfreeFallingFunctionObjects.so` | Runtime trajectory and load logger (`fallingMotion`) | Verified |
-| `libfreeFallingModels.so` | `meanFlowModel` (`constant`, `powerLaw`, `tabulated`) and `externalForces` (`constant`, `tabulated`, `thrust`, `sixDoFThrust`) | Partial (`constant` mean flow only; others untested) |
-| `libsixDoFRotatingMotion.so` | Alternative 6DoF rotating motion solver (`sixDoFRotatingMotion`) | Unvalidated (tested in private `propFall` case suite) |
+| `libfreeFallingModels.so` | `meanFlowModel` (`constant`, `powerLaw`, `tabulated`) and `externalForces` (`constantForce`, `tabulatedForce`, `thrust`, `6DoFThrust`) | Partial (`constant` mean flow only; others untested) |
+| `libsixDoFRotatingMotion.so` | Alternative single-axis torque-driven rotating motion solver (`sixDoFRotatingMotion`) | Unvalidated (tested in private `propFall` case suite) |
 
 ---
 
@@ -62,11 +62,11 @@ Details and convergence data are in [docs/validation.md](docs/validation.md#1-va
 
 Instead of translating the entire mesh or meshing kilometers of descent altitude, `freeBodyFoam` solves the flow in a body-fixed frame:
 
-1. **Body-Fixed Accelerating Reference Frame**: Incorporates the d'Alembert fictitious inertial force $\mathbf{S}_U = -\mathbf{a}_{\text{frame}}$ directly into the momentum equation:
+1. **Body-Fixed Accelerating Reference Frame**: Incorporates the d'Alembert fictitious inertial force $\mathbf{S}_U = -\mathbf{a}_{\text{frame}}$ directly into the momentum equation, integrated via an $\mathcal{O}(\Delta t^2)$ semi-implicit predictor-corrector scheme with optional hydrodynamic `addedMass`, `altitudeBased` barometric density/gravity, and `terminalVelocity*` / `groundInterrupt` runtime triggers:
    $$\frac{\partial \mathbf{U}}{\partial t} + \nabla \cdot (\mathbf{U} \mathbf{U}) - \nabla \cdot (\nu_{\text{eff}} \nabla \mathbf{U}) = -\frac{1}{\rho_f} \nabla p + \mathbf{g} - \mathbf{a}_{\text{frame}}$$
 2. **Hydrostatic-Reduced Pressure Formulation ($p_{\text{rgh}}$)**: Eliminates hydrostatic head terms from the momentum equation, preserving numerical stability. Total surface pressure $p = p_{\text{rgh}} + \rho_f (\mathbf{g} - \mathbf{a}_{\text{frame}}) \cdot \mathbf{r}$ is reconstructed on body patches via `includeBuoyancy true` (default) to capture Archimedean and apparent buoyancy, or omitted via `includeBuoyancy false` for pure aerodynamic pressure integration.
-3. **Dynamic Inflow/Outflow Switching (`fallingInletVelocity`)**: Evaluates instantaneous directional face fluxes $(\mathbf{S}_f \cdot \mathbf{U}_{\text{inlet}})$, imposing Dirichlet inflow conditions on upstream faces and reflection-free zero-gradient Neumann conditions on downstream wake faces.
-4. **Coupled 6DoF Quaternion Kinematics**: Integrates Euler's rigid-body equations for angular velocity $\boldsymbol{\omega}$ with explicit RK4 ($p = 3.991$) and orientation via exponential quaternion map on $SO(3)$. Truncation-level drift is $< 10^{-14}$ across 13,333 steps at $\Delta t = 1.5 \times 10^{-5}\text{ s}$ in vacuum (scaling as $\mathcal{O}(\Delta t^4)$; RK4 is explicit and non-symplectic).
+3. **Dynamic Inflow/Outflow Switching (`fallingInletVelocity`)**: Evaluates instantaneous directional face fluxes $(\mathbf{S}_f \cdot \mathbf{U}_{\text{test}})$, imposing Dirichlet inflow conditions (`relativeVelocity` or prescribed inline motion) on upstream faces and reflection-free zero-gradient Neumann conditions on downstream wake faces.
+4. **Coupled 6DoF Quaternion Kinematics**: Integrates Euler's rigid-body equations (with optional `addedMomentOfInertia`, `meshTilt*` / `inertiaTensor`, and rotational `damping`) for angular velocity $\boldsymbol{\omega}$ with explicit RK4 ($p = 3.991$) and orientation via exponential quaternion map on $SO(3)$. Truncation-level drift is $< 10^{-14}$ across 13,333 steps at $\Delta t = 1.5 \times 10^{-5}\text{ s}$ in vacuum (scaling as $\mathcal{O}(\Delta t^4)$; RK4 is explicit and non-symplectic).
 5. **Arbitrary Mesh Interface (`cyclicAMI`) for Arbitrary 3D Tumble**: Combines an inner rotating spherical mesh zone (`rotatingZone`) with an outer stationary domain, allowing continuous, unconstrained 3D tumbling without remeshing.
 
 ---
@@ -147,7 +147,7 @@ Simulates a solid steel sphere ($D = 50\text{ mm}$, $m = 0.5105\text{ kg}$) fall
 ## Requirements and Environment
 
 * **OpenFOAM**: Tested on OpenFOAM v2412 (Ubuntu 24.04 LTS x86_64, GCC 13.3).
-* **Python**: Python 3.11+ with NumPy, Matplotlib, and PyVista (for live telemetry, plot scripts, and 3D video renders).
+* **Python**: Python 3.11+ with packages listed in [`requirements.txt`](requirements.txt) (`numpy`, `scipy`, `matplotlib`, `pandas`, `pillow`, `pyyaml`, plus optional `pyvista` and `imageio` for 3D video renders).
 
 ---
 
@@ -163,7 +163,7 @@ source /usr/lib/openfoam/openfoam2412/etc/bashrc
 ./Allwmake
 ```
 
-Compiled libraries (`libfallingInletVelocity.so`, `libfreeFallingModels.so`, `libfreeFallingFunctionObjects.so`, `libfreeBodyRotationalMotion.so`, `libsixDoFRotatingMotion.so`) are placed into `$FOAM_USER_LIBBIN`. Solver binaries (`freeBodyPimpleFoam`, `freeBody6DoFPimpleFoam`, `freeBodyRhoPimpleFoam`, `freeBodyRhoCentralFoam`) and `writeFFDict` are installed into `$FOAM_USER_APPBIN`. To clean build artifacts, run `./Allwclean`.
+Compiled libraries (`libfallingInletVelocity.so`, `libfreeFallingModels.so`, `libfreeFallingFunctionObjects.so`, `libfreeBodyRotationalMotion.so`, `libsixDoFRotatingMotion.so`) are placed into `$FOAM_USER_LIBBIN`. Solver binaries (`freeBodyPimpleFoam`, `freeBody6DoFPimpleFoam`, `freeBodyRhoPimpleFoam`, `freeBodyRhoCentralFoam`) and `writeFFDict` (run `writeFFDict` in a case directory to generate a starter `constant/fallingFrameDict`) are installed into `$FOAM_USER_APPBIN`. To clean build artifacts, run `./Allwclean`.
 
 ### Running with Docker
 
@@ -203,15 +203,17 @@ Detailed reference documentation is maintained in the [`docs/`](docs/) directory
 
 | Document | Description |
 | :--- | :--- |
-| [`docs/models.md`](docs/models.md) | Governing equations, accelerating reference frame transformations, $p_{\text{rgh}}$ derivation, and 6DoF quaternion dynamics |
-| [`docs/dictionary.md`](docs/dictionary.md) | Keyword reference tables, physical units, and minimal working templates for `fallingFrameDict` and `dynamicMeshDict` |
-| [`docs/tutorials.md`](docs/tutorials.md) | Walkthrough, meshing topologies, and kinematics plots for `theRodDrop`, `rodRoller`, and `steelBallRun` |
+| [`docs/models.md`](docs/models.md) | Governing equations, predictor-corrector frame coupling, $p_{\text{rgh}}$ & buoyancy, atmospheric/force submodels, and 6DoF quaternion dynamics |
+| [`docs/dictionary.md`](docs/dictionary.md) | Complete keyword reference tables, physical units, and templates for `fallingFrameDict`, `dynamicMeshDict`, `controlDict`, and boundary conditions |
+| [`docs/tutorials.md`](docs/tutorials.md) | Walkthrough, meshing topologies, `writeFFDict`, and kinematics plots for `theRodDrop`, `rodRoller`, and `steelBallRun` |
 | [`docs/validation.md`](docs/validation.md) | Verification hierarchy, ASME V&V 20 convergence data, analytical terminal velocity comparisons, and Fernandes (2007) benchmarks |
-| [`docs/development.md`](docs/development.md) | Source tree breakdown, PIMPLE predictor-corrector sequence, and instructions for developer extensions |
+| [`docs/development.md`](docs/development.md) | Source tree breakdown, solver execution sequences, compilation/versioning, and instructions for developer extensions |
 
 ---
 
-## References
+## Citation & References
+
+If you use `freeBodyFoam` in your research, please cite it using the metadata in [`CITATION.cff`](CITATION.cff) (DOI: [`10.5281/zenodo.24148918`](https://doi.org/10.5281/zenodo.24148918)).
 
 * Clift, R., Grace, J. R., & Weber, M. E. (1978). *Bubbles, Drops, and Particles*. Academic Press, New York.
 * Fernandes, P. C., Risso, F., Ern, P., & Magnaudet, J. (2007). "Oscillatory motion and wake instability of freely rising axisymmetric bodies". *Journal of Fluid Mechanics*, 573: 479–502.
@@ -232,4 +234,3 @@ Detailed reference documentation is maintained in the [`docs/`](docs/) directory
 `freeBodyFoam` is free software licensed under GPL-3.0-or-later; see [`LICENSE`](LICENSE).
 
 OPENFOAM® is a registered trade mark of OpenCFD Limited, producer and distributor of the OpenFOAM software via www.openfoam.com. This offering is not approved or endorsed by OpenCFD Limited.
-

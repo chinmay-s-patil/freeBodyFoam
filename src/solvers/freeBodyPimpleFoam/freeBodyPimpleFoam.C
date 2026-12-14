@@ -43,7 +43,7 @@ Description
 
     Includes:
       - Uniform registered state fields (frameVelocity, frameAcceleration,
-        altitude, gravity, rhoAtmosphere, pressureForce, viscousForce,
+        altitude, gravity, fluidDensity, pressureForce, viscousForce,
         aeroForce, gravityForce, netForce, relativeVelocity).
       - Logging to postProcessing/fallingMotion/motion.dat.
       - Terminal velocity diagnostic detection.

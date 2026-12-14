@@ -74,8 +74,8 @@ def setup_diagnostic():
         
     content = content.replace("mass                2.2113e-07;", "mass                3.2285e-07; // Scaled for h=73um diagnostic")
     content = content.replace(
-        "inertiaPrincipal  (5.6436e-14 1.1278e-13 5.6436e-14);",
-        "inertiaPrincipal  (8.2397e-14 1.6466e-13 8.2397e-14); // Scaled for h=73um diagnostic"
+        "momentOfInertia   (5.6436e-14 1.1278e-13 5.6436e-14);",
+        "momentOfInertia   (8.2397e-14 1.6466e-13 8.2397e-14); // Scaled for h=73um diagnostic"
     )
     
     with open(os.path.join(diag_case, "constant", "fallingFrameDict"), "w") as f:
